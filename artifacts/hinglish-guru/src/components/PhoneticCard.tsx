@@ -1,5 +1,6 @@
 import { CheckCircle2, Circle } from "lucide-react";
 import type { PhoneticEntry } from "@/data/content";
+import { PhoneticBreakdown } from "@/components/PhoneticBreakdown";
 
 interface PhoneticCardProps {
   entry: PhoneticEntry;
@@ -49,9 +50,8 @@ export function PhoneticCard({
 
       {/* Main card */}
       <div className="w-full bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
-        {/* Header: Devanagari (they know) → Hinglish (they learn) */}
+        {/* Header: Devanagari → Hinglish */}
         <div className="bg-orange-500 px-5 py-5 text-center">
-          {/* Devanagari — familiar reference */}
           <p
             className="text-3xl font-bold text-orange-100 mb-1"
             style={{ fontFamily: "'Noto Sans Devanagari', sans-serif" }}
@@ -61,13 +61,9 @@ export function PhoneticCard({
           <p className="text-xs text-orange-200 mb-3" style={{ fontFamily: "'Noto Sans Devanagari', sans-serif" }}>
             देवनागरी में
           </p>
-
-          {/* Arrow */}
           <p className="text-orange-200 text-sm mb-2" style={{ fontFamily: "'Noto Sans Devanagari', sans-serif" }}>
             हिंग्लिश में ऐसे लिखते हैं ↓
           </p>
-
-          {/* Hinglish — what they're learning */}
           <p className="text-4xl font-extrabold text-white tracking-widest">
             {entry.sound}
           </p>
@@ -93,7 +89,7 @@ export function PhoneticCard({
             </p>
           </div>
 
-          {/* Example words */}
+          {/* Example words — each with its own phoneme breakdown */}
           <div>
             <p
               className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2"
@@ -101,23 +97,28 @@ export function PhoneticCard({
             >
               उदाहरण शब्द
             </p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="flex flex-col gap-2">
               {entry.examples.map((ex, i) => (
                 <div
                   key={i}
-                  className="flex flex-col items-center bg-gray-50 rounded-xl px-3 py-2.5 border border-gray-100"
+                  className="bg-orange-50 border border-orange-100 rounded-xl px-3 py-2.5"
                 >
-                  {/* Devanagari (known) */}
-                  <p
-                    className="text-base text-gray-500"
-                    style={{ fontFamily: "'Noto Sans Devanagari', sans-serif" }}
-                  >
-                    {ex.devanagari}
-                  </p>
-                  {/* Hinglish (learning) */}
-                  <p className="text-base font-bold text-blue-900 mt-0.5">
-                    {ex.hinglish}
-                  </p>
+                  {/* Word header */}
+                  <div className="flex items-baseline gap-2 mb-1">
+                    <span className="text-lg font-extrabold text-blue-900">{ex.hinglish}</span>
+                    <span
+                      className="text-base text-gray-500"
+                      style={{ fontFamily: "'Noto Sans Devanagari', sans-serif" }}
+                    >
+                      = {ex.devanagari}
+                    </span>
+                  </div>
+                  {/* Phoneme breakdown */}
+                  <PhoneticBreakdown
+                    hinglish={ex.hinglish}
+                    devanagari={ex.devanagari}
+                    accentColor="bg-white border-orange-300 text-orange-700"
+                  />
                 </div>
               ))}
             </div>

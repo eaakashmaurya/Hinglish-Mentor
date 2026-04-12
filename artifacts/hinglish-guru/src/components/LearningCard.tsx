@@ -1,5 +1,6 @@
 import { CheckCircle2, Circle } from "lucide-react";
 import type { LearningItem } from "@/data/content";
+import { PhoneticBreakdown } from "@/components/PhoneticBreakdown";
 
 interface LearningCardProps {
   item: LearningItem;
@@ -45,34 +46,33 @@ export function LearningCard({
       </div>
 
       {/* Main card */}
-      <div className="w-full bg-white rounded-2xl shadow-md border border-gray-100 p-6 flex flex-col items-center gap-3">
-        {/* Devanagari — what they know (shown first as context) */}
-        <p
-          className="text-2xl text-gray-400 text-center"
-          style={{ fontFamily: "'Noto Sans Devanagari', sans-serif" }}
-        >
-          {item.devanagari}
-        </p>
-
-        {/* Divider */}
-        <div className="w-8 h-0.5 bg-blue-100 rounded-full" />
+      <div className="w-full bg-white rounded-2xl shadow-md border border-gray-100 p-5 flex flex-col items-center gap-3">
 
         {/* Hinglish — what they're learning (BIG and prominent) */}
-        <div className="text-center">
+        <div className="text-center w-full">
           <p className="text-xs font-semibold text-blue-500 uppercase tracking-widest mb-1"
             style={{ fontFamily: "'Noto Sans Devanagari', sans-serif" }}>
-            हिंग्लिश में लिखें
+            हिंग्लिश में लिखते हैं
           </p>
           <p className="text-4xl font-extrabold text-blue-900 leading-tight tracking-wide">
             {item.hinglish}
           </p>
         </div>
 
+        {/* Phoneme breakdown: KH + A + N + A → ख + अ + न + अ = खाना */}
+        <div className="w-full bg-blue-50 rounded-xl p-3 border border-blue-100">
+          <PhoneticBreakdown
+            hinglish={item.hinglish}
+            devanagari={item.devanagari}
+            accentColor="bg-white border-blue-300 text-blue-700"
+          />
+        </div>
+
         {/* Practiced toggle */}
         <button
           onClick={onTogglePracticed}
           className={`
-            flex items-center gap-2 px-5 py-3 rounded-xl text-base font-semibold border-2 transition-all duration-200 w-full justify-center mt-2
+            flex items-center gap-2 px-5 py-3 rounded-xl text-base font-semibold border-2 transition-all duration-200 w-full justify-center
             ${isPracticed
               ? "bg-green-100 text-green-800 border-green-400"
               : "bg-gray-50 text-gray-700 border-gray-300 hover:bg-gray-100 active:scale-95"
