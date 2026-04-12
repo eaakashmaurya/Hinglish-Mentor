@@ -16,6 +16,19 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 
+## Artifacts
+
+### Hinglish Guru (`artifacts/hinglish-guru`)
+- **Type**: react-vite frontend-only app (no backend)
+- **Preview path**: `/`
+- **Purpose**: Accessible Hinglish learning app for elderly users
+- **Features**:
+  - 3 learning levels: Words (20), Phrases (10), Sentences (10)
+  - Text-to-speech via Web Speech API (browser built-in)
+  - Progress tracking with localStorage persistence
+  - Extra-large fonts, high-contrast dark blue on white
+  - Next/Back navigation, mark-as-practiced with checkmark
+
 ## Key Commands
 
 - `pnpm run typecheck` — full typecheck across all packages
