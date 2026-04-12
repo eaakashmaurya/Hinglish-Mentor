@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useProgress } from "@/hooks/useProgress";
-import { useSpeech } from "@/hooks/useSpeech";
 import { useInfiniteContent } from "@/hooks/useInfiniteContent";
 import { LearningCard } from "@/components/LearningCard";
 import { Loader2 } from "lucide-react";
@@ -15,10 +14,7 @@ export function LearnPage({ levelId, onBack }: LearnPageProps) {
   const level = levels.find((l) => l.id === levelId)!;
   const [currentIndex, setCurrentIndex] = useState(0);
   const { isPracticed, togglePracticed } = useProgress();
-  const { speak, speaking, activeId } = useSpeech();
   const { allItems, loading, error, fetchMore } = useInfiniteContent(levelId);
-
-  const [speechLoading, setSpeechLoading] = useState(false);
 
   const currentItem = allItems[currentIndex];
   const practicedCount = allItems.filter((item) => isPracticed(item.id)).length;
@@ -29,17 +25,6 @@ export function LearnPage({ levelId, onBack }: LearnPageProps) {
       fetchMore();
     }
   }, [currentIndex, allItems.length, loading, fetchMore]);
-
-  const handleSpeak = async () => {
-    if (!currentItem) return;
-    if (speaking && activeId === currentItem.id) return;
-    setSpeechLoading(true);
-    try {
-      await speak(currentItem.hinglish, currentItem.id);
-    } finally {
-      setSpeechLoading(false);
-    }
-  };
 
   const handleNext = () => {
     if (currentIndex < allItems.length - 1) {
@@ -89,9 +74,6 @@ export function LearnPage({ levelId, onBack }: LearnPageProps) {
               itemNumber={currentIndex + 1}
               total={allItems.length}
               isPracticed={isPracticed(currentItem.id)}
-              isSpeaking={speaking && activeId === currentItem.id}
-              isSpeechLoading={speechLoading}
-              onSpeak={handleSpeak}
               onTogglePracticed={() => togglePracticed(currentItem.id)}
               onNext={handleNext}
               onBack={handleBack}
@@ -99,33 +81,27 @@ export function LearnPage({ levelId, onBack }: LearnPageProps) {
               canGoNext={canGoNext}
             />
 
-            {/* Loading more indicator */}
             {loading && (
               <div className="mt-4 flex items-center gap-2 text-sm text-blue-600">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Generating more content with AI...</span>
+                <span>Generating more with AI...</span>
               </div>
             )}
 
-            {/* Error retry */}
             {error && !loading && (
               <div className="mt-4 flex flex-col items-center gap-2">
                 <p className="text-sm text-red-600">{error}</p>
-                <button
-                  onClick={fetchMore}
-                  className="text-sm text-blue-600 underline"
-                >
+                <button onClick={fetchMore} className="text-sm text-blue-600 underline">
                   Try again
                 </button>
               </div>
             )}
 
-            {/* End of list message if truly stuck */}
             {isAtLastLoaded && !loading && !error && (
               <div className="mt-4 text-center">
                 <button
                   onClick={fetchMore}
-                  className="px-5 py-2.5 bg-purple-600 text-white text-base font-semibold rounded-xl hover:bg-purple-700 active:scale-95 transition-all"
+                  className="px-5 py-2.5 bg-purple-600 text-white text-sm font-semibold rounded-xl hover:bg-purple-700 active:scale-95 transition-all"
                 >
                   Load 10 More with AI
                 </button>

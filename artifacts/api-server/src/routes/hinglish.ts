@@ -7,6 +7,7 @@ const router = Router();
 interface HinglishItem {
   id: string;
   hinglish: string;
+  devanagari: string;
   english: string;
   pronunciation: string;
 }
@@ -23,13 +24,13 @@ router.get("/hinglish/generate", async (req, res) => {
 
   if (level === "words") {
     levelPrompt = "single everyday Hinglish words (like Khana, Pani, Ghar, Beta, Pyaar). Each word should be commonly used in Indian family daily life.";
-    example = `{"hinglish":"Subah","english":"Morning","pronunciation":"Su-bah"}`;
+    example = `{"hinglish":"Subah","devanagari":"सुबह","english":"Morning","pronunciation":"Su-bah"}`;
   } else if (level === "phrases") {
     levelPrompt = "short Hinglish phrases of 2-4 words (like 'Kya hua?', 'Thik hai', 'Aa jao'). Phrases that families use in daily conversation.";
-    example = `{"hinglish":"Kuch khao na","english":"Please eat something","pronunciation":"Kuch khaa-oh na"}`;
+    example = `{"hinglish":"Kuch khao na","devanagari":"कुछ खाओ ना","english":"Please eat something","pronunciation":"Kuch khaa-oh na"}`;
   } else {
     levelPrompt = "full Hinglish sentences of 6-12 words (like 'Main thik hoon, aap kaise ho?'). Complete sentences used in family WhatsApp chats.";
-    example = `{"hinglish":"Kal ghar aao, bahut yaad aa rahi hai","english":"Come home tomorrow, I am missing you a lot","pronunciation":"Kal ghur aa-oh, ba-hut yaad aa raa-hee hai"}`;
+    example = `{"hinglish":"Kal ghar aao, bahut yaad aa rahi hai","devanagari":"कल घर आओ, बहुत याद आ रही है","english":"Come home tomorrow, I am missing you a lot","pronunciation":"Kal ghur aa-oh, ba-hut yaad aa raa-hee hai"}`;
   }
 
   const excludeNote = exclude.length > 0
@@ -42,9 +43,10 @@ Generate exactly ${count} unique ${levelPrompt}
 
 Rules:
 - Each item must be genuinely useful in family daily life
-- Hinglish text should be written in Roman script (English letters), not Devanagari
-- English translation must be clear and simple
-- Pronunciation guide uses syllable breaks with hyphens, written phonetically for non-Hindi speakers
+- "hinglish" field: written in Roman script (English letters)
+- "devanagari" field: the same text written in Devanagari script (Hindi script, e.g. खाना)
+- "english" field: clear, simple English translation
+- "pronunciation" field: syllable breaks with hyphens, phonetically for non-Hindi speakers
 - Each item must be truly different from the others
 ${excludeNote}
 
@@ -63,13 +65,14 @@ Respond ONLY with a JSON array, no other text:
 
     const content = completion.choices[0]?.message?.content ?? "[]";
     const jsonMatch = content.match(/\[[\s\S]*\]/);
-    const rawItems: Array<{ hinglish: string; english: string; pronunciation: string }> = jsonMatch
+    const rawItems: Array<{ hinglish: string; devanagari?: string; english: string; pronunciation: string }> = jsonMatch
       ? JSON.parse(jsonMatch[0])
       : [];
 
     const items: HinglishItem[] = rawItems.map((item, i) => ({
       id: `ai-${level}-${Date.now()}-${i}`,
       hinglish: item.hinglish,
+      devanagari: item.devanagari ?? "",
       english: item.english,
       pronunciation: item.pronunciation,
     }));
