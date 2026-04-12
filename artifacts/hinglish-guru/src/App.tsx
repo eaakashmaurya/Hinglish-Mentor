@@ -11,7 +11,7 @@ function App() {
 
   const handleSelectLevel = (level: 1 | 2 | 3 | 4) => {
     setSelectedLevel(level);
-    if (level === 4) {
+    if (level === 1) {
       setView("phonetics");
     } else {
       setView("learn");
@@ -22,8 +22,8 @@ function App() {
     setView("home");
   };
 
-  if (view === "learn" && selectedLevel !== 4) {
-    return <LearnPage levelId={selectedLevel as 1 | 2 | 3} onBack={handleBackToHome} />;
+  if (view === "learn" && selectedLevel !== 1) {
+    return <LearnPage levelId={selectedLevel as 2 | 3 | 4} onBack={handleBackToHome} />;
   }
 
   if (view === "phonetics") {

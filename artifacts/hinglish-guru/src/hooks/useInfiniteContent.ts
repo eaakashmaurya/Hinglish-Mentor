@@ -5,13 +5,13 @@ const BASE_URL = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 
 type LevelType = "words" | "phrases" | "sentences";
 
-const levelTypeMap: Record<1 | 2 | 3, LevelType> = {
-  1: "words",
-  2: "phrases",
-  3: "sentences",
+const levelTypeMap: Record<2 | 3 | 4, LevelType> = {
+  2: "words",
+  3: "phrases",
+  4: "sentences",
 };
 
-export function useInfiniteContent(levelId: 1 | 2 | 3) {
+export function useInfiniteContent(levelId: 2 | 3 | 4) {
   const staticItems = levels.find((l) => l.id === levelId)?.items ?? [];
   const [dynamicItems, setDynamicItems] = useState<LearningItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -36,7 +36,7 @@ export function useInfiniteContent(levelId: 1 | 2 | 3) {
       const data = (await res.json()) as { items: LearningItem[] };
       setDynamicItems((prev) => [...prev, ...data.items]);
     } catch {
-      setError("Could not load more. Please try again.");
+      setError("लोड नहीं हो सका। फिर कोशिश करें।");
     } finally {
       setLoading(false);
     }
