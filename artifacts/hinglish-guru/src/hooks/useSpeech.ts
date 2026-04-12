@@ -1,41 +1,58 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
+
+const BASE_URL = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
 
 export function useSpeech() {
   const [speaking, setSpeaking] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  const speak = useCallback((text: string, id: string) => {
-    if (!("speechSynthesis" in window)) {
-      alert("Your browser does not support text-to-speech. Please try Chrome or Safari.");
-      return;
+  const speak = useCallback(async (text: string, id: string) => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
     }
 
-    window.speechSynthesis.cancel();
+    setSpeaking(true);
+    setActiveId(id);
 
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "hi-IN";
-    utterance.rate = 0.85;
-    utterance.pitch = 1;
-    utterance.volume = 1;
+    try {
+      const res = await fetch(`${BASE_URL}/api/hinglish/speak`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
 
-    utterance.onstart = () => {
-      setSpeaking(true);
-      setActiveId(id);
-    };
-    utterance.onend = () => {
+      if (!res.ok) throw new Error("TTS failed");
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audioRef.current = audio;
+
+      audio.onended = () => {
+        setSpeaking(false);
+        setActiveId(null);
+        URL.revokeObjectURL(url);
+      };
+      audio.onerror = () => {
+        setSpeaking(false);
+        setActiveId(null);
+        URL.revokeObjectURL(url);
+      };
+
+      await audio.play();
+    } catch {
       setSpeaking(false);
       setActiveId(null);
-    };
-    utterance.onerror = () => {
-      setSpeaking(false);
-      setActiveId(null);
-    };
-
-    window.speechSynthesis.speak(utterance);
+    }
   }, []);
 
   const stop = useCallback(() => {
-    window.speechSynthesis.cancel();
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
     setSpeaking(false);
     setActiveId(null);
   }, []);

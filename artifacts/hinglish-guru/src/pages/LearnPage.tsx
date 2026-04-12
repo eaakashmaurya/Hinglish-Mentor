@@ -1,9 +1,10 @@
-import { useState } from "react";
-import { levels } from "@/data/content";
+import { useState, useEffect } from "react";
 import { useProgress } from "@/hooks/useProgress";
 import { useSpeech } from "@/hooks/useSpeech";
+import { useInfiniteContent } from "@/hooks/useInfiniteContent";
 import { LearningCard } from "@/components/LearningCard";
-import { CompletionBanner } from "@/components/CompletionBanner";
+import { Loader2 } from "lucide-react";
+import { levels } from "@/data/content";
 
 interface LearnPageProps {
   levelId: 1 | 2 | 3;
@@ -13,15 +14,35 @@ interface LearnPageProps {
 export function LearnPage({ levelId, onBack }: LearnPageProps) {
   const level = levels.find((l) => l.id === levelId)!;
   const [currentIndex, setCurrentIndex] = useState(0);
-  const { isPracticed, togglePracticed, resetLevel } = useProgress();
+  const { isPracticed, togglePracticed } = useProgress();
   const { speak, speaking, activeId } = useSpeech();
+  const { allItems, loading, error, fetchMore } = useInfiniteContent(levelId);
 
-  const currentItem = level.items[currentIndex];
-  const isAtEnd = currentIndex === level.items.length - 1;
-  const practicedCount = level.items.filter((item) => isPracticed(item.id)).length;
+  const [speechLoading, setSpeechLoading] = useState(false);
+
+  const currentItem = allItems[currentIndex];
+  const practicedCount = allItems.filter((item) => isPracticed(item.id)).length;
+
+  useEffect(() => {
+    const nearEnd = currentIndex >= allItems.length - 3;
+    if (nearEnd && !loading && allItems.length > 0) {
+      fetchMore();
+    }
+  }, [currentIndex, allItems.length, loading, fetchMore]);
+
+  const handleSpeak = async () => {
+    if (!currentItem) return;
+    if (speaking && activeId === currentItem.id) return;
+    setSpeechLoading(true);
+    try {
+      await speak(currentItem.hinglish, currentItem.id);
+    } finally {
+      setSpeechLoading(false);
+    }
+  };
 
   const handleNext = () => {
-    if (currentIndex < level.items.length - 1) {
+    if (currentIndex < allItems.length - 1) {
       setCurrentIndex((i) => i + 1);
     }
   };
@@ -32,71 +53,85 @@ export function LearnPage({ levelId, onBack }: LearnPageProps) {
     }
   };
 
-  const handleRestart = () => {
-    resetLevel(level.items.map((i) => i.id));
-    setCurrentIndex(0);
-  };
+  const isAtLastLoaded = currentIndex === allItems.length - 1;
+  const canGoNext = !isAtLastLoaded || loading;
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       {/* Header */}
-      <div className="bg-white border-b-2 border-gray-200 px-6 py-5 flex items-center gap-4">
+      <div className="bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
         <button
           onClick={onBack}
-          className="flex items-center gap-2 text-blue-700 text-2xl font-bold hover:text-blue-900 transition-colors"
+          className="flex items-center gap-1 text-blue-700 text-base font-semibold hover:text-blue-900 transition-colors"
         >
           ← Home
         </button>
         <div className="flex-1 text-center">
-          <h1 className="text-2xl font-bold text-gray-900">{level.name}</h1>
-          <p className="text-lg text-gray-500">{level.description}</p>
+          <h1 className="text-base font-bold text-gray-900">{level.name}</h1>
         </div>
         <div className="text-right">
-          <span className="text-2xl font-bold text-green-700">{practicedCount}</span>
-          <span className="text-lg text-gray-500">/{level.items.length}</span>
+          <span className="text-base font-bold text-green-700">{practicedCount}</span>
+          <span className="text-sm text-gray-400"> practiced</span>
         </div>
       </div>
 
       {/* Content */}
-      <div className="flex-1 flex flex-col items-center px-5 py-8 max-w-2xl mx-auto w-full">
-        {isAtEnd && currentIndex === level.items.length - 1 ? (
+      <div className="flex-1 flex flex-col items-center px-4 py-5 max-w-lg mx-auto w-full">
+        {!currentItem ? (
+          <div className="flex flex-col items-center justify-center py-16 gap-4">
+            <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+            <p className="text-gray-500">Loading words...</p>
+          </div>
+        ) : (
           <>
             <LearningCard
               item={currentItem}
               itemNumber={currentIndex + 1}
-              total={level.items.length}
+              total={allItems.length}
               isPracticed={isPracticed(currentItem.id)}
               isSpeaking={speaking && activeId === currentItem.id}
-              onSpeak={() => speak(currentItem.hinglish, currentItem.id)}
+              isSpeechLoading={speechLoading}
+              onSpeak={handleSpeak}
               onTogglePracticed={() => togglePracticed(currentItem.id)}
               onNext={handleNext}
               onBack={handleBack}
               canGoBack={currentIndex > 0}
-              canGoNext={false}
+              canGoNext={canGoNext}
             />
-            <div className="mt-8 w-full">
-              <CompletionBanner
-                levelName={level.name}
-                total={level.items.length}
-                practiced={practicedCount}
-                onRestart={handleRestart}
-              />
-            </div>
+
+            {/* Loading more indicator */}
+            {loading && (
+              <div className="mt-4 flex items-center gap-2 text-sm text-blue-600">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Generating more content with AI...</span>
+              </div>
+            )}
+
+            {/* Error retry */}
+            {error && !loading && (
+              <div className="mt-4 flex flex-col items-center gap-2">
+                <p className="text-sm text-red-600">{error}</p>
+                <button
+                  onClick={fetchMore}
+                  className="text-sm text-blue-600 underline"
+                >
+                  Try again
+                </button>
+              </div>
+            )}
+
+            {/* End of list message if truly stuck */}
+            {isAtLastLoaded && !loading && !error && (
+              <div className="mt-4 text-center">
+                <button
+                  onClick={fetchMore}
+                  className="px-5 py-2.5 bg-purple-600 text-white text-base font-semibold rounded-xl hover:bg-purple-700 active:scale-95 transition-all"
+                >
+                  Load 10 More with AI
+                </button>
+              </div>
+            )}
           </>
-        ) : (
-          <LearningCard
-            item={currentItem}
-            itemNumber={currentIndex + 1}
-            total={level.items.length}
-            isPracticed={isPracticed(currentItem.id)}
-            isSpeaking={speaking && activeId === currentItem.id}
-            onSpeak={() => speak(currentItem.hinglish, currentItem.id)}
-            onTogglePracticed={() => togglePracticed(currentItem.id)}
-            onNext={handleNext}
-            onBack={handleBack}
-            canGoBack={currentIndex > 0}
-            canGoNext={currentIndex < level.items.length - 1}
-          />
         )}
       </div>
     </div>
